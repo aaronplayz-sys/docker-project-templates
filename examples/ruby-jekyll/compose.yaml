@@ -1,0 +1,9 @@
+# Shared settings. Combine with one of the environment files:
+#   docker compose -f compose.yaml -f compose.dev.yaml up --build
+#   docker compose -f compose.yaml -f compose.prod.yaml up -d --build
+name: jekyll-site
+
+services:
+  site:
+    build:
+      context: .

@@ -1,0 +1,25 @@
+.git
+.gitignore
+.github
+.env
+.env.*
+!.env.example
+
+# Jekyll outputs and caches
+_site/
+.jekyll-cache/
+.jekyll-metadata
+
+# Local Ruby and Node environments
+vendor/
+.bundle/
+node_modules/
+
+# Container files that are not needed inside the image
+Dockerfile
+compose*.yaml
+.dockerignore
+
+.vscode/
+.DS_Store
+*.log

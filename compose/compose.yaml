@@ -1,18 +1,70 @@
 # Generic single-application Compose starter.
 # Replace build context, ports, and environment values for your application.
+#
+# Active settings are low-risk defaults. Stricter options are commented out
+# because they depend on the workload; enable them one at a time and test.
+# See docs/security.md.
 services:
   app:
     build:
       context: .
     init: true
     restart: unless-stopped
+
+    # Bind to loopback so Docker does not publish the port on every interface.
+    # Docker's published ports bypass host firewalls such as ufw, so "8000:8000"
+    # can be reachable from the internet even with a default-deny firewall.
+    # If a reverse proxy or tunnel agent (Traefik, Pangolin's Newt, etc.) runs in
+    # another container on the same Docker network, remove `ports` entirely and
+    # let it reach the app by service name instead.
     ports:
-      - "8000:8000"
+      - "127.0.0.1:8000:8000"
+
     environment:
       APP_ENV: production
+
+    # Docker's default json-file driver never rotates logs, which can slowly
+    # fill the disk on a small host.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    # Prevent processes from gaining new privileges (e.g. via setuid binaries).
+    security_opt:
+      - no-new-privileges:true
+
+    # Drop all Linux capabilities. The templates run as non-root on ports above
+    # 1024, so none are normally needed. If the app must bind a port below 1024
+    # or needs something specific, add back only that capability:
+    #   cap_add: [NET_BIND_SERVICE]
+    cap_drop:
+      - ALL
+
+    # --- Optional hardening: enable only after testing the workload ---
+
+    # Read-only root filesystem. Provide a writable path for everything the app
+    # writes: tmpfs for scratch space, a named volume for data that must persist.
+    # read_only: true
+    # tmpfs:
+    #   - /tmp
+    # volumes:
+    #   - app_data:/app/data
+
+    # Resource limits. Choose values from observed usage (`docker stats`);
+    # a limit set too low gets the container OOM-killed.
+    # mem_limit: 256m
+    # cpus: 0.5
+    # pids_limit: 200
+
     # Add a healthcheck only when your app has a reliable health endpoint.
     # healthcheck:
     #   test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health')"]
     #   interval: 30s
     #   timeout: 5s
     #   retries: 3
+
+# Uncomment together with the app_data volume above.
+# volumes:
+#   app_data:

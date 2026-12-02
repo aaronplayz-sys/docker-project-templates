@@ -1,5 +1,9 @@
 # Example database service pattern. Review credentials, persistence,
 # backup strategy, and database version before production use.
+#
+# No ports are published: other services on the same Compose network reach the
+# database at db:5432. Publish a port only if something outside Compose needs it,
+# and then bind it to 127.0.0.1.
 services:
   db:
     image: postgres:17
@@ -10,6 +14,33 @@ services:
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Set POSTGRES_PASSWORD}
     volumes:
       - postgres_data:/var/lib/postgresql/data
+
+    # Docker's default json-file driver never rotates logs.
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+    security_opt:
+      - no-new-privileges:true
+
+    # Dropping all capabilities needs care here: the official image starts as
+    # root, fixes data-directory ownership, then switches to the postgres user,
+    # so it needs a few capabilities at startup. Test before enabling, e.g.:
+    # cap_drop:
+    #   - ALL
+    # cap_add:
+    #   - CHOWN
+    #   - DAC_OVERRIDE
+    #   - FOWNER
+    #   - SETGID
+    #   - SETUID
+
+    # Resource limits: choose values from observed usage.
+    # mem_limit: 512m
+    # pids_limit: 200
+
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 10s

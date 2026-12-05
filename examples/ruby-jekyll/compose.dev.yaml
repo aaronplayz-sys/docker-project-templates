@@ -1,0 +1,26 @@
+services:
+  site:
+    # Separate tags keep the dev and prod images from overwriting each other.
+    image: jekyll-site:dev
+    build:
+      target: dev
+      args:
+        APP_UID: ${APP_UID:-1000}
+        APP_GID: ${APP_GID:-1000}
+    init: true
+    restart: "no"
+    environment:
+      JEKYLL_ENV: development
+    # Loopback only. To preview from another device on your LAN, change the
+    # bindings to "4000:4000" and "35729:35729".
+    ports:
+      - "127.0.0.1:4000:4000"
+      - "127.0.0.1:35729:35729"
+    volumes:
+      - .:/usr/src/app
+      - jekyll_cache:/usr/src/app/.jekyll-cache
+      - jekyll_site:/usr/src/app/_site
+
+volumes:
+  jekyll_cache:
+  jekyll_site:
